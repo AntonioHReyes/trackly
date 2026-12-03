@@ -11,6 +11,7 @@ const CONFIG_KEYS = [
   "rounding",
   "rounding-minutes",
   "git-hook-stops-timer",
+  "csv-group",
 ] as const;
 type ConfigKey = (typeof CONFIG_KEYS)[number];
 
@@ -76,6 +77,9 @@ export function registerConfigCommands(program: Command, container: Container): 
         case "git-hook-stops-timer":
           container.configStore.setGitHookStopsTimer(parseBoolean(key, value));
           break;
+        case "csv-group":
+          container.configStore.setCsvGroup(parseBoolean(key, value));
+          break;
       }
       ui.success(`${ui.em(key)} = ${ui.cyan(value)}`);
     });
@@ -91,13 +95,17 @@ export function registerConfigCommands(program: Command, container: Container): 
         rounding: values.rounding.mode,
         "rounding-minutes": String(values.rounding.minutes),
         "git-hook-stops-timer": String(values.gitHookStopsTimer),
+        "csv-group": String(values.csvGroup),
       };
       if (key === undefined) {
         ui.heading("Config");
         ui.print(
           ui.renderTable(
             ["Key", "Value"],
-            Object.entries(displayed).map(([k, v]) => [k, v === "(default)" ? ui.dim(v) : ui.cyan(v)]),
+            Object.entries(displayed).map(([k, v]) => [
+              k,
+              v === "(default)" ? ui.dim(v) : ui.cyan(v),
+            ]),
           ),
         );
         return;

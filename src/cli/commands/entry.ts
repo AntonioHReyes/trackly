@@ -68,10 +68,17 @@ export function registerEntryCommands(program: Command, container: Container): v
       "--rate <amount>",
       "bill this entry at a specific rate instead of the project/workspace one",
     )
+    .option("--ref <reference>", "external ticket/folio/issue id this work belongs to")
     .action(
       async (
         description: string,
-        options: { project?: string; tags?: string; billable: boolean; rate?: string },
+        options: {
+          project?: string;
+          tags?: string;
+          billable: boolean;
+          rate?: string;
+          ref?: string;
+        },
       ) => {
         const workspace = await container.workspaceService.resolveActive(workspaceOverride());
         const projectId = options.project
@@ -87,6 +94,7 @@ export function registerEntryCommands(program: Command, container: Container): v
           billable: options.billable,
           tagIds,
           ...(options.rate !== undefined ? { rate: Number.parseFloat(options.rate) } : {}),
+          ...(options.ref !== undefined ? { reference: options.ref } : {}),
         });
         const where = options.project ? ` in ${ui.cyan(options.project)}` : "";
         ui.success(`Started ${ui.em(entry.description)}${where}`);
@@ -120,6 +128,7 @@ export function registerEntryCommands(program: Command, container: Container): v
       "--rate <amount>",
       "bill this entry at a specific rate instead of the project/workspace one",
     )
+    .option("--ref <reference>", "external ticket/folio/issue id this work belongs to")
     .action(
       async (
         description: string,
@@ -130,6 +139,7 @@ export function registerEntryCommands(program: Command, container: Container): v
           tags?: string;
           billable: boolean;
           rate?: string;
+          ref?: string;
         },
       ) => {
         const workspace = await container.workspaceService.resolveActive(workspaceOverride());
@@ -148,6 +158,7 @@ export function registerEntryCommands(program: Command, container: Container): v
           billable: options.billable,
           tagIds,
           ...(options.rate !== undefined ? { rate: Number.parseFloat(options.rate) } : {}),
+          ...(options.ref !== undefined ? { reference: options.ref } : {}),
         });
         ui.success(
           `Added ${ui.em(entry.description)} (${ui.bold(ui.formatDuration(entry.durationMs()))})`,
@@ -170,6 +181,7 @@ export function registerEntryCommands(program: Command, container: Container): v
       "--rate <amount>",
       "bill this entry at a specific rate instead of the auto-resolved one (e.g. a one-off higher rate)",
     )
+    .option("--ref <reference>", 'external ticket/folio/issue id ("" clears it)')
     .action(
       async (
         id: string,
@@ -180,6 +192,7 @@ export function registerEntryCommands(program: Command, container: Container): v
           to?: string;
           tags?: string;
           rate?: string;
+          ref?: string;
         },
       ) => {
         const entry = await container.timeEntryService.getById(id);
@@ -194,6 +207,7 @@ export function registerEntryCommands(program: Command, container: Container): v
           updates.tagIds = await resolveTagIds(container, entry.workspaceId, options.tags);
         }
         if (options.rate !== undefined) updates.rate = Number.parseFloat(options.rate);
+        if (options.ref !== undefined) updates.reference = options.ref;
         const updated = await container.timeEntryService.edit(id, updates);
         ui.success(`Updated ${ui.em(updated.description)} ${ui.dim(ui.shortId(updated.id))}`);
       },
@@ -226,9 +240,15 @@ export function registerEntryCommands(program: Command, container: Container): v
         ui.renderDetails([
           ["Description", ui.em(entry.description)],
           ["Project", ui.orDash(project && ui.cyan(project.name))],
+          ["Reference", ui.orDash(entry.reference)],
           ["Tags", tags.length > 0 ? tags.map((t) => ui.magenta(`#${t}`)).join(" ") : ui.dim("—")],
           ["Start", ui.formatLocalDateTime(entry.startTs)],
-          ["Duration", entry.isRunning() ? ui.green(`● ${ui.formatDuration(entry.durationMs())}`) : ui.formatDuration(entry.durationMs())],
+          [
+            "Duration",
+            entry.isRunning()
+              ? ui.green(`● ${ui.formatDuration(entry.durationMs())}`)
+              : ui.formatDuration(entry.durationMs()),
+          ],
           ["Billable", entry.billable ? ui.green("yes") : ui.dim("no")],
           ["Rate", rateCell(entry, workspace.currency)],
           ["ID", ui.dim(entry.id)],
@@ -259,6 +279,7 @@ export function registerEntryCommands(program: Command, container: Container): v
         ui.renderDetails([
           ["Description", ui.em(running.description)],
           ["Project", ui.orDash(project && ui.cyan(project.name))],
+          ["Reference", ui.orDash(running.reference)],
           ["Tags", tags.length > 0 ? tags.map((t) => ui.magenta(`#${t}`)).join(" ") : ui.dim("—")],
           ["Started", ui.formatLocalDateTime(running.startTs)],
           ["Elapsed", ui.bold(ui.formatDuration(running.durationMs()))],
@@ -273,7 +294,7 @@ export function registerEntryCommands(program: Command, container: Container): v
     .description("List time entries")
     .option("--project <name>", "filter by project name")
     .option("--tag <name>", "filter by tag name")
-    .option("--search <text>", "only entries whose description contains every word given")
+    .option("--search <text>", "only entries whose description or reference contains every word given")
     .option("--billable", "only billable entries")
     .option("--non-billable", "only non-billable entries");
 

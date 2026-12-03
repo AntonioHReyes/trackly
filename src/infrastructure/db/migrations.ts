@@ -86,4 +86,10 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 3,
+    up: (db) => {
+      db.exec("ALTER TABLE time_entries ADD COLUMN reference TEXT;");
+    },
+  },
 ];

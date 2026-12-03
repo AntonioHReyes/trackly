@@ -1,11 +1,13 @@
 import { writeFile } from "node:fs/promises";
 import type { ReportExporter } from "../../application/ports/ReportExporter.js";
 import type { ReportData } from "../../application/services/ReportService.js";
+import type { TimeEntry } from "../../domain/entities/TimeEntry.js";
 
 const HEADERS = [
   "id",
   "description",
   "project",
+  "reference",
   "tags",
   "start",
   "end",
@@ -37,11 +39,43 @@ function formatHoursAsHHMM(hours: number): string {
   return `${String(wholeHours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-/** Flat CSV dump of every entry in a `ReportData` (`tck export csv`). */
+const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+
+/**
+ * Orders entries so each project's rows sit together (alphabetically, entries
+ * without a project last), then by reference within a project, then
+ * chronologically — a reader reconciling hours per project/ticket shouldn't
+ * have to jump between rows scattered across the period.
+ */
+function groupedByProjectAndReference(
+  entries: readonly TimeEntry[],
+  projectName: (entry: TimeEntry) => string,
+): TimeEntry[] {
+  const lastWhenEmpty = (a: string, b: string): number =>
+    a === b ? 0 : a === "" ? 1 : b === "" ? -1 : collator.compare(a, b);
+  return [...entries].sort(
+    (a, b) =>
+      lastWhenEmpty(projectName(a), projectName(b)) ||
+      lastWhenEmpty(a.reference ?? "", b.reference ?? "") ||
+      a.startTs.getTime() - b.startTs.getTime(),
+  );
+}
+
+export interface CsvExportOptions {
+  /** Group rows by project and reference instead of keeping them chronological. */
+  group?: boolean;
+}
+
+/** CSV dump of every entry in a `ReportData` (`tck export csv`). */
 export class CsvReportExporter implements ReportExporter {
-  async export(data: ReportData, outPath: string): Promise<void> {
-    const rows = data.entries.map((entry) => {
-      const project = entry.projectId ? (data.projectNameById.get(entry.projectId) ?? "") : "";
+  async export(data: ReportData, outPath: string, options: CsvExportOptions = {}): Promise<void> {
+    const projectName = (entry: TimeEntry): string =>
+      entry.projectId ? (data.projectNameById.get(entry.projectId) ?? "") : "";
+    const ordered = options.group
+      ? groupedByProjectAndReference(data.entries, projectName)
+      : data.entries;
+    const rows = ordered.map((entry) => {
+      const project = projectName(entry);
       const tags = entry.tagIds.map((id) => data.tagNameById.get(id) ?? id).join(";");
       const amount = data.amountByEntryId.get(entry.id);
       // Rounded duration, so the CSV totals match the PDF's.
@@ -50,6 +84,7 @@ export class CsvReportExporter implements ReportExporter {
         entry.id,
         entry.description,
         project,
+        entry.reference ?? "",
         tags,
         entry.startTs.toISOString(),
         entry.endTs ? entry.endTs.toISOString() : "",

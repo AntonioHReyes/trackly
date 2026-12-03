@@ -75,6 +75,21 @@ describe("SqliteTimeEntryRepository", () => {
     expect((await repo.findById(withoutRate.id))?.rate).toBeNull();
   });
 
+  it("round-trips the reference, including null", async () => {
+    const referenced = TimeEntry.addManual({
+      workspaceId,
+      description: "Ticketed",
+      startTs: new Date("2026-01-01T09:00:00Z"),
+      endTs: new Date("2026-01-01T10:00:00Z"),
+      reference: "QATP-787",
+    });
+    await repo.save(referenced);
+    expect((await repo.findById(referenced.id))?.reference).toBe("QATP-787");
+
+    await repo.save(referenced.withUpdates({ reference: null }));
+    expect((await repo.findById(referenced.id))?.reference).toBeNull();
+  });
+
   it("round-trips git metadata", async () => {
     const entry = TimeEntry.addManual({
       workspaceId,
@@ -249,6 +264,20 @@ describe("SqliteTimeEntryRepository", () => {
       expect(await search("sesion")).toEqual(accented);
       expect(await search("sesión")).toEqual(accented);
       expect(await search("diseno ano")).toEqual(accented);
+    });
+
+    it("matches the reference as well as the description", async () => {
+      await repo.save(
+        TimeEntry.addManual({
+          workspaceId,
+          description: "Driver onboarding fixes",
+          startTs: new Date("2026-01-01T09:00:00Z"),
+          endTs: new Date("2026-01-01T10:00:00Z"),
+          reference: "QATP-787",
+        }),
+      );
+      expect(await search("qatp-787")).toEqual(["Driver onboarding fixes"]);
+      expect(await search("driver 787")).toEqual(["Driver onboarding fixes"]);
     });
 
     it("combines with the other filters", async () => {

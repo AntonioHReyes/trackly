@@ -23,6 +23,7 @@ interface TimeEntryRow {
   git_branch: string | null;
   source: string;
   rate: number | null;
+  reference: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -41,10 +42,10 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
         .prepare(
           `INSERT INTO time_entries (
              id, workspace_id, project_id, description, start_ts, end_ts,
-             billable, git_repo, git_commit, git_branch, source, rate, created_at, updated_at
+             billable, git_repo, git_commit, git_branch, source, rate, reference, created_at, updated_at
            ) VALUES (
              @id, @workspaceId, @projectId, @description, @startTs, @endTs,
-             @billable, @gitRepo, @gitCommit, @gitBranch, @source, @rate, @createdAt, @updatedAt
+             @billable, @gitRepo, @gitCommit, @gitBranch, @source, @rate, @reference, @createdAt, @updatedAt
            )
            ON CONFLICT(id) DO UPDATE SET
              project_id = excluded.project_id,
@@ -57,6 +58,7 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
              git_branch = excluded.git_branch,
              source = excluded.source,
              rate = excluded.rate,
+             reference = excluded.reference,
              updated_at = excluded.updated_at`,
         )
         .run(SqliteTimeEntryRepository.toRow(e));
@@ -186,9 +188,12 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
     if (filter.search) {
       // One clause per term, ANDed: "fix api" matches a description holding
       // both words in any order. LIKE folds case (ASCII), `fold_accents`
-      // folds the diacritics on both sides so "sesion" finds "sesión".
+      // folds the diacritics on both sides so "sesion" finds "sesión". The
+      // reference is searched too, so a ticket id finds its entries.
       SqliteTimeEntryRepository.searchTerms(filter.search).forEach((term, i) => {
-        clauses.push(`${FOLD_ACCENTS_SQL_FN}(te.description) LIKE @search${i} ESCAPE '\\'`);
+        clauses.push(
+          `${FOLD_ACCENTS_SQL_FN}(te.description || ' ' || COALESCE(te.reference, '')) LIKE @search${i} ESCAPE '\\'`,
+        );
         params[`search${i}`] = `%${term}%`;
       });
     }
@@ -221,6 +226,7 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
       gitBranch: entry.git?.branch ?? null,
       source: entry.source,
       rate: entry.rate,
+      reference: entry.reference,
       createdAt: entry.createdAt.toISOString(),
       updatedAt: entry.updatedAt.toISOString(),
     };
@@ -243,6 +249,7 @@ export class SqliteTimeEntryRepository implements TimeEntryRepository {
       source: row.source as TimeEntrySource,
       tagIds,
       rate: row.rate,
+      reference: row.reference,
       createdAt: new Date(row.created_at),
       updatedAt: new Date(row.updated_at),
     });

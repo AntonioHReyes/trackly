@@ -25,6 +25,8 @@ export interface TimeEntryEdit {
    * `projectId` change would otherwise trigger. `null` marks it unbilled.
    */
   rate?: number | null;
+  /** External ticket/folio id; `null` (or a blank string) clears it. */
+  reference?: string | null;
 }
 
 /**
@@ -47,6 +49,7 @@ export class TimeEntryService {
     tagIds?: readonly string[];
     /** Manual override; when omitted, resolved from the project/workspace rate. */
     rate?: number | null;
+    reference?: string | null;
   }): Promise<TimeEntry> {
     const project = params.projectId
       ? await this.assertProjectInWorkspace(params.projectId, params.workspaceId)
@@ -82,6 +85,7 @@ export class TimeEntryService {
     tagIds?: readonly string[];
     /** Manual override; when omitted, resolved from the project/workspace rate. */
     rate?: number | null;
+    reference?: string | null;
   }): Promise<TimeEntry> {
     const project = params.projectId
       ? await this.assertProjectInWorkspace(params.projectId, params.workspaceId)

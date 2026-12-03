@@ -3,7 +3,21 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Container } from "../../../cli/container.js";
 import type { TimeEntryFilter } from "../../../domain/repositories/TimeEntryRepository.js";
 import { resolveProjectId, resolveTagIds } from "../../../cli/commands/lookups.js";
-import { dateRangeShape, jsonResult, resolveRangeInput, safeHandler, serializeEntry } from "../shared.js";
+import {
+  dateRangeShape,
+  jsonResult,
+  resolveRangeInput,
+  safeHandler,
+  serializeEntry,
+} from "../shared.js";
+
+const referenceField = z
+  .string()
+  .optional()
+  .describe(
+    "External ticket/folio/issue id this work belongs to (e.g. a ticket key or folio number), shown in reports and exports. " +
+      "If the user hasn't mentioned one, ask them for it before recording the entry; send it only if they give one.",
+  );
 
 const workspaceField = z
   .string()
@@ -47,9 +61,10 @@ export function registerEntryTools(server: McpServer, container: Container): voi
           .number()
           .optional()
           .describe("Bill this entry at a specific rate instead of the project/workspace one"),
+        reference: referenceField,
       },
     },
-    safeHandler(async ({ description, workspace, project, tags, billable, rate }) => {
+    safeHandler(async ({ description, workspace, project, tags, billable, rate, reference }) => {
       const ws = await container.workspaceService.resolveActive(workspace);
       const projectId = project ? await resolveProjectId(container, ws.id, project) : null;
       const tagIds = tags?.length ? await resolveTagIds(container, ws.id, tags.join(",")) : [];
@@ -60,6 +75,7 @@ export function registerEntryTools(server: McpServer, container: Container): voi
         billable,
         tagIds,
         ...(rate !== undefined ? { rate } : {}),
+        ...(reference !== undefined ? { reference } : {}),
       });
       return jsonResult(serializeEntry(entry, { projectName: project, tagNames: tags }));
     }),
@@ -69,7 +85,8 @@ export function registerEntryTools(server: McpServer, container: Container): voi
     "stop_entry",
     {
       title: "Stop running time entry",
-      description: "Stop the time entry currently running in a workspace (defaults to the active one)",
+      description:
+        "Stop the time entry currently running in a workspace (defaults to the active one)",
       inputSchema: { workspace: workspaceField },
     },
     safeHandler(async ({ workspace }) => {
@@ -121,24 +138,28 @@ export function registerEntryTools(server: McpServer, container: Container): voi
           .number()
           .optional()
           .describe("Bill this entry at a specific rate instead of the project/workspace one"),
+        reference: referenceField,
       },
     },
-    safeHandler(async ({ description, from, to, workspace, project, tags, billable, rate }) => {
-      const ws = await container.workspaceService.resolveActive(workspace);
-      const projectId = project ? await resolveProjectId(container, ws.id, project) : null;
-      const tagIds = tags?.length ? await resolveTagIds(container, ws.id, tags.join(",")) : [];
-      const entry = await container.timeEntryService.addManual({
-        workspaceId: ws.id,
-        description,
-        startTs: new Date(from),
-        endTs: new Date(to),
-        projectId,
-        billable,
-        tagIds,
-        ...(rate !== undefined ? { rate } : {}),
-      });
-      return jsonResult(serializeEntry(entry, { projectName: project, tagNames: tags }));
-    }),
+    safeHandler(
+      async ({ description, from, to, workspace, project, tags, billable, rate, reference }) => {
+        const ws = await container.workspaceService.resolveActive(workspace);
+        const projectId = project ? await resolveProjectId(container, ws.id, project) : null;
+        const tagIds = tags?.length ? await resolveTagIds(container, ws.id, tags.join(",")) : [];
+        const entry = await container.timeEntryService.addManual({
+          workspaceId: ws.id,
+          description,
+          startTs: new Date(from),
+          endTs: new Date(to),
+          projectId,
+          billable,
+          tagIds,
+          ...(rate !== undefined ? { rate } : {}),
+          ...(reference !== undefined ? { reference } : {}),
+        });
+        return jsonResult(serializeEntry(entry, { projectName: project, tagNames: tags }));
+      },
+    ),
   );
 
   server.registerTool(
@@ -161,14 +182,21 @@ export function registerEntryTools(server: McpServer, container: Container): voi
           .describe(
             "Manual override for this entry's billed rate (e.g. a one-off higher rate); null marks it unbilled",
           ),
+        reference: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("External ticket/folio/issue id this work belongs to; null clears it"),
       },
     },
-    safeHandler(async ({ id, description, project, tags, from, to, billable, rate }) => {
+    safeHandler(async ({ id, description, project, tags, from, to, billable, rate, reference }) => {
       const existing = await container.timeEntryService.getById(id);
       const projectId = project
         ? await resolveProjectId(container, existing.workspaceId, project)
         : undefined;
-      const tagIds = tags ? await resolveTagIds(container, existing.workspaceId, tags.join(",")) : undefined;
+      const tagIds = tags
+        ? await resolveTagIds(container, existing.workspaceId, tags.join(","))
+        : undefined;
       const entry = await container.timeEntryService.edit(existing.id, {
         ...(description !== undefined ? { description } : {}),
         ...(projectId !== undefined ? { projectId } : {}),
@@ -177,6 +205,7 @@ export function registerEntryTools(server: McpServer, container: Container): voi
         ...(billable !== undefined ? { billable } : {}),
         ...(tagIds !== undefined ? { tagIds } : {}),
         ...(rate !== undefined ? { rate } : {}),
+        ...(reference !== undefined ? { reference } : {}),
       });
       return jsonResult(serializeEntry(entry, { projectName: project, tagNames: tags }));
     }),
@@ -201,7 +230,7 @@ export function registerEntryTools(server: McpServer, container: Container): voi
     {
       title: "List time entries",
       description:
-        "List time entries in a workspace, optionally filtered by date range/project/tag/description text/billable",
+        "List time entries in a workspace, optionally filtered by date range/project/tag/description or reference text/billable",
       inputSchema: {
         workspace: workspaceField,
         ...dateRangeShape,
@@ -210,8 +239,13 @@ export function registerEntryTools(server: McpServer, container: Container): voi
         search: z
           .string()
           .optional()
-          .describe("Free-text description match; every whitespace-separated word must appear"),
-        billable: z.boolean().optional().describe("Filter to billable (true) or non-billable (false) only"),
+          .describe(
+            "Free-text match over description and reference; every whitespace-separated word must appear",
+          ),
+        billable: z
+          .boolean()
+          .optional()
+          .describe("Filter to billable (true) or non-billable (false) only"),
       },
     },
     safeHandler(async ({ workspace, project, tag, search, billable, ...rangeInput }) => {

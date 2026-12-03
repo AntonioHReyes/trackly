@@ -3,13 +3,23 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Container } from "../../../cli/container.js";
 import type { TimeEntryFilter } from "../../../domain/repositories/TimeEntryRepository.js";
 import type { ReportData } from "../../../application/services/ReportService.js";
-import { Rounding, ROUNDING_MODES, type RoundingMode } from "../../../domain/value-objects/Rounding.js";
+import {
+  Rounding,
+  ROUNDING_MODES,
+  type RoundingMode,
+} from "../../../domain/value-objects/Rounding.js";
 import {
   resolveProjectId,
   resolveProjectIdsByClient,
   resolveTagIds,
 } from "../../../cli/commands/lookups.js";
-import { dateRangeShape, jsonResult, resolveRangeInput, safeHandler, serializeMoney } from "../shared.js";
+import {
+  dateRangeShape,
+  jsonResult,
+  resolveRangeInput,
+  safeHandler,
+  serializeMoney,
+} from "../shared.js";
 
 const reportFilterShape = {
   workspace: z.string().optional().describe("Workspace slug; defaults to the active workspace"),
@@ -24,7 +34,10 @@ const reportFilterShape = {
     .string()
     .optional()
     .describe("Free-text description match; every whitespace-separated word must appear"),
-  billable: z.boolean().optional().describe("Filter to billable (true) or non-billable (false) only"),
+  billable: z
+    .boolean()
+    .optional()
+    .describe("Filter to billable (true) or non-billable (false) only"),
   rounding: z.enum(ROUNDING_MODES as [RoundingMode, ...RoundingMode[]]).optional(),
   roundingMinutes: z.number().int().positive().optional(),
 };
@@ -52,7 +65,8 @@ async function buildReportData(
 
   const filter: TimeEntryFilter = { workspaceId: workspace.id };
   if (range) filter.range = range;
-  if (input.project) filter.projectId = await resolveProjectId(container, workspace.id, input.project);
+  if (input.project)
+    filter.projectId = await resolveProjectId(container, workspace.id, input.project);
   if (input.client) {
     filter.projectIds = await resolveProjectIdsByClient(container, workspace.id, input.client);
   }
@@ -115,7 +129,10 @@ export function registerReportTools(server: McpServer, container: Container): vo
     {
       title: "Export report as PDF",
       description: "Build the same report as get_report_summary and write it as a PDF file on disk",
-      inputSchema: { ...reportFilterShape, outputPath: z.string().describe("Where to write the PDF") },
+      inputSchema: {
+        ...reportFilterShape,
+        outputPath: z.string().describe("Where to write the PDF"),
+      },
     },
     safeHandler(async ({ outputPath, ...input }) => {
       const data = await buildReportData(container, input);
@@ -129,11 +146,22 @@ export function registerReportTools(server: McpServer, container: Container): vo
     {
       title: "Export report as CSV",
       description: "Build the same report as get_report_summary and write it as a CSV file on disk",
-      inputSchema: { ...reportFilterShape, outputPath: z.string().describe("Where to write the CSV") },
+      inputSchema: {
+        ...reportFilterShape,
+        outputPath: z.string().describe("Where to write the CSV"),
+        group: z
+          .boolean()
+          .optional()
+          .describe(
+            "Group rows by project, then reference, instead of chronologically; defaults to the user's csv-group config",
+          ),
+      },
     },
-    safeHandler(async ({ outputPath, ...input }) => {
+    safeHandler(async ({ outputPath, group, ...input }) => {
       const data = await buildReportData(container, input);
-      await container.csvReportExporter.export(data, outputPath);
+      await container.csvReportExporter.export(data, outputPath, {
+        group: group ?? container.configStore.read().csvGroup,
+      });
       return jsonResult({ path: outputPath, ...summarize(data) });
     }),
   );

@@ -33,7 +33,7 @@ export function addReportFilterOptions(command: Command): Command {
     .option("--project <name>", "filter by project name")
     .option("--client <name>", "filter by client (all of its projects)")
     .option("--tag <name>", "filter by tag name")
-    .option("--search <text>", "only entries whose description contains every word given")
+    .option("--search <text>", "only entries whose description or reference contains every word given")
     .option("--billable", "only billable entries")
     .option("--non-billable", "only non-billable entries");
 }

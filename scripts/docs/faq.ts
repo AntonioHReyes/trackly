@@ -42,7 +42,7 @@ export const FAQ: readonly FaqEntry[] = [
   {
     question: "How do I export my hours to PDF or CSV?",
     answer:
-      "`tck report pdf --this-month -o report.pdf` for a PDF with charts, `tck export csv --last-month -o hours.csv` for a flat spreadsheet-ready file. Both take the same date shortcuts and filters, so whatever you can see on screen you can export.\n\nThere's also `tck report chart`, which draws the same data as bar charts right in the terminal when you just want a look.",
+      "`tck report pdf --this-month -o report.pdf` for a PDF with charts, `tck export csv --last-month -o hours.csv` for a spreadsheet-ready file (add `--group` to group rows by project and then by each entry's `--ref` reference). Both take the same date shortcuts and filters, so whatever you can see on screen you can export.\n\nThere's also `tck report chart`, which draws the same data as bar charts right in the terminal when you just want a look.",
   },
   {
     question: "Can I invoice a client from my tracked time?",
@@ -63,6 +63,11 @@ export const FAQ: readonly FaqEntry[] = [
     question: "How do I find an entry when I only half-remember what I wrote?",
     answer:
       "Use `--search`: `tck list --search \"checkout bug\"` matches any description containing every word you gave, in any order. It ignores case and accents, so `sesion` finds \"sesión\".\n\nIt combines with every other filter and works on `tck list`, reports, exports and invoices.",
+  },
+  {
+    question: "Can I link an entry to a ticket, issue, or folio?",
+    answer:
+      "Yes — pass `--ref QATP-787` to `tck start`, `tck add` or `tck edit`. The reference is a single free-form field, so it works for any tracker. It shows up in `tck show`, matches with `--search`, and gets its own column in `tck export csv` so whoever reviews your hours can trace each one back to its ticket.",
   },
   {
     question: "Can an AI assistant like Claude manage my time tracking?",

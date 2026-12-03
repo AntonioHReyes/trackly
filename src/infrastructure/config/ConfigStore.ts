@@ -18,6 +18,8 @@ export interface ConfigValues {
   rounding: Rounding;
   /** Whether `tck git-hook attach` stops the running entry it tags (default: off, tag only). */
   gitHookStopsTimer: boolean;
+  /** Default for `tck export csv --group` (default: off, chronological rows). */
+  csvGroup: boolean;
 }
 
 const DEFAULT_WEEK_START: WeekStart = "monday";
@@ -41,6 +43,7 @@ export class ConfigStore {
       weekStart: weekStart === "sunday" ? "sunday" : DEFAULT_WEEK_START,
       rounding: ConfigStore.readRounding(raw),
       gitHookStopsTimer: raw["git-hook-stops-timer"] === true ? true : DEFAULT_GIT_HOOK_STOPS_TIMER,
+      csvGroup: raw["csv-group"] === true,
     };
   }
 
@@ -65,6 +68,10 @@ export class ConfigStore {
 
   setGitHookStopsTimer(stops: boolean): void {
     this.toml.update({ "git-hook-stops-timer": stops });
+  }
+
+  setCsvGroup(group: boolean): void {
+    this.toml.update({ "csv-group": group });
   }
 
   /**

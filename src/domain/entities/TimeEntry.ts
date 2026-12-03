@@ -27,6 +27,13 @@ export interface TimeEntryProps {
    * doesn't retroactively reprice work already tracked.
    */
   rate: number | null;
+  /**
+   * Free-form id of the external item this work belongs to — a ticket,
+   * issue, folio, PO number... — so a report reader can trace each entry
+   * back to it without searching. Kept as one generic field on purpose:
+   * trackly doesn't know (or care) which system the id comes from.
+   */
+  reference: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -48,6 +55,7 @@ export class TimeEntry {
   readonly source: TimeEntrySource;
   readonly tagIds: readonly string[];
   readonly rate: number | null;
+  readonly reference: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 
@@ -63,6 +71,7 @@ export class TimeEntry {
     this.source = props.source;
     this.tagIds = props.tagIds;
     this.rate = props.rate;
+    this.reference = props.reference;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
   }
@@ -77,6 +86,7 @@ export class TimeEntry {
     startTs?: Date;
     /** Rate to snapshot, resolved by the caller (see `TimeEntryService`). */
     rate?: number | null;
+    reference?: string | null;
   }): TimeEntry {
     const now = new Date();
     return new TimeEntry({
@@ -91,6 +101,7 @@ export class TimeEntry {
       source: "manual",
       tagIds: params.tagIds ?? [],
       rate: params.rate ?? null,
+      reference: TimeEntry.normalizeReference(params.reference),
       createdAt: now,
       updatedAt: now,
     });
@@ -107,6 +118,7 @@ export class TimeEntry {
     tagIds?: readonly string[];
     /** Rate to snapshot, resolved by the caller (see `TimeEntryService`). */
     rate?: number | null;
+    reference?: string | null;
   }): TimeEntry {
     TimeEntry.validateRange(params.startTs, params.endTs);
     const now = new Date();
@@ -122,6 +134,7 @@ export class TimeEntry {
       source: "manual",
       tagIds: params.tagIds ?? [],
       rate: params.rate ?? null,
+      reference: TimeEntry.normalizeReference(params.reference),
       createdAt: now,
       updatedAt: now,
     });
@@ -158,6 +171,8 @@ export class TimeEntry {
     tagIds?: readonly string[];
     /** Re-snapshotted by the caller when `projectId` changes (new rate applies). */
     rate?: number | null;
+    /** `null` or a blank string clears it. */
+    reference?: string | null;
   }): TimeEntry {
     const startTs = updates.startTs ?? this.startTs;
     const endTs = updates.endTs !== undefined ? updates.endTs : this.endTs;
@@ -176,6 +191,10 @@ export class TimeEntry {
       billable: updates.billable !== undefined ? updates.billable : this.billable,
       tagIds: updates.tagIds ?? this.tagIds,
       rate: updates.rate !== undefined ? updates.rate : this.rate,
+      reference:
+        updates.reference !== undefined
+          ? TimeEntry.normalizeReference(updates.reference)
+          : this.reference,
       updatedAt: new Date(),
     });
   }
@@ -195,6 +214,11 @@ export class TimeEntry {
       throw new ValidationError("Time entry description cannot be empty");
     }
     return trimmed;
+  }
+
+  private static normalizeReference(reference: string | null | undefined): string | null {
+    const trimmed = reference?.trim() ?? "";
+    return trimmed.length > 0 ? trimmed : null;
   }
 
   private static validateRange(start: Date, end: Date): void {

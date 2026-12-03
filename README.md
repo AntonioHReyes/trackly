@@ -108,6 +108,7 @@ tck add "Client call" --from 2026-01-05T09:00 --to 2026-01-05T10:00 --project We
 tck status
 tck list --this-week --project Website
 tck list --search "checkout bug"                # find it by what you wrote
+tck start "Driver onboarding fixes" --project AlphaDriver --ref QATP-787
 tck show <id>                                   # full, untruncated entry detail
 tck edit <id> --description "Fixing the checkout bug (follow-up)"
 tck rm <id>
@@ -116,6 +117,13 @@ tck rm <id>
 `start`/`add`/`edit` all take a `--rate <amount>` to bill that one entry at a
 specific rate instead of what the project/workspace resolves to — see
 [Rates](#rates).
+
+They also take `--ref <reference>`: the id of whatever external item the
+work belongs to — a ticket, issue, folio, PO number. trackly doesn't care
+which system it comes from; it shows it in `tck show`/`tck status`, matches
+it with `--search`, and exports it in its own CSV column so whoever reads
+the report can trace each entry back without hunting for it. `tck edit <id>
+--ref ""` clears it.
 
 ### Rates
 
@@ -209,7 +217,8 @@ tck export csv --search migration -o migration.csv
 csv`, and `invoice pdf`, and combines with every other filter. Matching is
 case-insensitive, accent-insensitive, and by substring (`check` finds
 "checkout", `sesion` finds "sesión", and `ano` finds "año"); each
-whitespace-separated word must appear somewhere in the description, so
+whitespace-separated word must appear somewhere in the description or the
+entry's `--ref` reference (so `--search QATP-787` finds a ticket's entries), so
 extra words narrow the results rather than widening them.
 
 ### Reports and exports
@@ -230,7 +239,15 @@ ANSI bar charts instead of a file — handy for a quick look without opening
 anything. `--section days | projects | both` picks which one to show
 (default `both`).
 
-`export csv` writes both `duration_hours` (decimal, e.g. `1.5000`, for
+`export csv` lists rows chronologically by default. Pass `--group` to group
+them instead: by project (alphabetically, entries without a project last),
+then by `reference` within each project, then by start time — so one
+project's (and one ticket's) work sits together for whoever reviews it. To
+make grouping your default, `tck config set csv-group true` (`--no-group`
+overrides it for a single export). The `reference` column carries each
+entry's `--ref`.
+
+It writes both `duration_hours` (decimal, e.g. `1.5000`, for
 spreadsheet math) and `duration_hhmm` (`01:30`, for reading at a glance) per
 row, plus a `commit` column populated by [git-hook linking](#git-hook-linking)
 when an entry has one. The file is UTF-8 with a BOM, so Excel and Numbers
@@ -357,6 +374,7 @@ tck config set rounding-minutes 6
 ```bash
 tck config set week-start sunday
 tck config set git-hook-stops-timer true
+tck config set csv-group true          # export csv groups rows by default
 tck config get
 tck backup
 tck restore ~/.config/trackly/backups/trackly-<timestamp>.sql

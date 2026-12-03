@@ -55,4 +55,11 @@ describe("ConfigStore", () => {
     store.setGitHookStopsTimer(true);
     expect(store.read().gitHookStopsTimer).toBe(true);
   });
+
+  it("defaults csv-group to false and persists it", () => {
+    const store = newStore();
+    expect(store.read().csvGroup).toBe(false);
+    store.setCsvGroup(true);
+    expect(store.read().csvGroup).toBe(true);
+  });
 });

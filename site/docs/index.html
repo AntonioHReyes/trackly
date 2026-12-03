@@ -96,7 +96,7 @@
       "name": "How do I export my hours to PDF or CSV?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "tck report pdf --this-month -o report.pdf for a PDF with charts, tck export csv --last-month -o hours.csv for a flat spreadsheet-ready file. Both take the same date shortcuts and filters, so whatever you can see on screen you can export.\n\nThere's also tck report chart, which draws the same data as bar charts right in the terminal when you just want a look."
+        "text": "tck report pdf --this-month -o report.pdf for a PDF with charts, tck export csv --last-month -o hours.csv for a spreadsheet-ready file (add --group to group rows by project and then by each entry's --ref reference). Both take the same date shortcuts and filters, so whatever you can see on screen you can export.\n\nThere's also tck report chart, which draws the same data as bar charts right in the terminal when you just want a look."
       }
     },
     {
@@ -129,6 +129,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Use --search: tck list --search \"checkout bug\" matches any description containing every word you gave, in any order. It ignores case and accents, so sesion finds \"sesión\".\n\nIt combines with every other filter and works on tck list, reports, exports and invoices."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I link an entry to a ticket, issue, or folio?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — pass --ref QATP-787 to tck start, tck add or tck edit. The reference is a single free-form field, so it works for any tracker. It shows up in tck show, matches with --search, and gets its own column in tck export csv so whoever reviews your hours can trace each one back to its ticket."
       }
     },
     {
@@ -492,6 +500,7 @@ tck --version</pre>
           <tr><td><code>--tags &lt;names&gt;</code></td><td>comma-separated tag names</td></tr>
           <tr><td><code>--no-billable</code></td><td>mark as non-billable</td></tr>
           <tr><td><code>--rate &lt;amount&gt;</code></td><td>bill this entry at a specific rate instead of the project/workspace one</td></tr>
+          <tr><td><code>--ref &lt;reference&gt;</code></td><td>external ticket/folio/issue id this work belongs to</td></tr>
           </tbody>
         </table>
       </article>
@@ -513,6 +522,7 @@ tck --version</pre>
           <tr><td><code>--tags &lt;names&gt;</code></td><td>comma-separated tag names</td></tr>
           <tr><td><code>--no-billable</code></td><td>mark as non-billable</td></tr>
           <tr><td><code>--rate &lt;amount&gt;</code></td><td>bill this entry at a specific rate instead of the project/workspace one</td></tr>
+          <tr><td><code>--ref &lt;reference&gt;</code></td><td>external ticket/folio/issue id this work belongs to</td></tr>
           </tbody>
         </table>
       </article>
@@ -529,6 +539,7 @@ tck --version</pre>
           <tr><td><code>--to &lt;datetime&gt;</code></td><td></td></tr>
           <tr><td><code>--tags &lt;names&gt;</code></td><td>comma-separated tag names (replaces existing tags)</td></tr>
           <tr><td><code>--rate &lt;amount&gt;</code></td><td>bill this entry at a specific rate instead of the auto-resolved one (e.g. a one-off higher rate)</td></tr>
+          <tr><td><code>--ref &lt;reference&gt;</code></td><td>external ticket/folio/issue id (&quot;&quot; clears it)</td></tr>
           </tbody>
         </table>
       </article>
@@ -568,7 +579,7 @@ tck --version</pre>
           <tr><td><code>--to &lt;datetime&gt;</code></td><td>range end (ISO datetime), used with --from</td></tr>
           <tr><td><code>--project &lt;name&gt;</code></td><td>filter by project name</td></tr>
           <tr><td><code>--tag &lt;name&gt;</code></td><td>filter by tag name</td></tr>
-          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description contains every word given</td></tr>
+          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description or reference contains every word given</td></tr>
           <tr><td><code>--billable</code></td><td>only billable entries</td></tr>
           <tr><td><code>--non-billable</code></td><td>only non-billable entries</td></tr>
           </tbody>
@@ -603,7 +614,7 @@ tck --version</pre>
           <tr><td><code>--project &lt;name&gt;</code></td><td>filter by project name</td></tr>
           <tr><td><code>--client &lt;name&gt;</code></td><td>filter by client (all of its projects)</td></tr>
           <tr><td><code>--tag &lt;name&gt;</code></td><td>filter by tag name</td></tr>
-          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description contains every word given</td></tr>
+          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description or reference contains every word given</td></tr>
           <tr><td><code>--billable</code></td><td>only billable entries</td></tr>
           <tr><td><code>--non-billable</code></td><td>only non-billable entries</td></tr>
           <tr><td><code>--preset &lt;name&gt;</code></td><td>load saved filter flags from a report preset; explicit flags override</td></tr>
@@ -636,7 +647,7 @@ tck --version</pre>
           <tr><td><code>--project &lt;name&gt;</code></td><td>filter by project name</td></tr>
           <tr><td><code>--client &lt;name&gt;</code></td><td>filter by client (all of its projects)</td></tr>
           <tr><td><code>--tag &lt;name&gt;</code></td><td>filter by tag name</td></tr>
-          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description contains every word given</td></tr>
+          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description or reference contains every word given</td></tr>
           <tr><td><code>--billable</code></td><td>only billable entries</td></tr>
           <tr><td><code>--non-billable</code></td><td>only non-billable entries</td></tr>
           <tr><td><code>--preset &lt;name&gt;</code></td><td>load saved filter flags from a report preset; explicit flags override</td></tr>
@@ -673,7 +684,7 @@ tck --version</pre>
           <tr><td><code>--project &lt;name&gt;</code></td><td>filter by project name</td></tr>
           <tr><td><code>--client &lt;name&gt;</code></td><td>filter by client (all of its projects)</td></tr>
           <tr><td><code>--tag &lt;name&gt;</code></td><td>filter by tag name</td></tr>
-          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description contains every word given</td></tr>
+          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description or reference contains every word given</td></tr>
           <tr><td><code>--billable</code></td><td>only billable entries</td></tr>
           <tr><td><code>--non-billable</code></td><td>only non-billable entries</td></tr>
           </tbody>
@@ -761,7 +772,7 @@ tck --version</pre>
       </article>
       <article class="cmd-block" id="tck-export-csv">
         <h3><a class="self" href="#tck-export-csv">tck export csv</a></h3>
-        <p class="desc">Export a flat CSV dump of time entries</p>
+        <p class="desc">Export time entries to CSV (chronological, or grouped with --group)</p>
         <pre class="usage">tck export csv [options]</pre>
         <table class="opts">
           <thead><tr><th>Flag</th><th>What it does</th></tr></thead>
@@ -783,11 +794,13 @@ tck --version</pre>
           <tr><td><code>--project &lt;name&gt;</code></td><td>filter by project name</td></tr>
           <tr><td><code>--client &lt;name&gt;</code></td><td>filter by client (all of its projects)</td></tr>
           <tr><td><code>--tag &lt;name&gt;</code></td><td>filter by tag name</td></tr>
-          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description contains every word given</td></tr>
+          <tr><td><code>--search &lt;text&gt;</code></td><td>only entries whose description or reference contains every word given</td></tr>
           <tr><td><code>--billable</code></td><td>only billable entries</td></tr>
           <tr><td><code>--non-billable</code></td><td>only non-billable entries</td></tr>
           <tr><td><code>--preset &lt;name&gt;</code></td><td>load saved filter flags from a report preset; explicit flags override</td></tr>
           <tr><td><code>-o, --output &lt;path&gt;</code></td><td>output file path</td></tr>
+          <tr><td><code>--group</code></td><td>group rows by project, then reference, instead of chronologically</td></tr>
+          <tr><td><code>--no-group</code></td><td>keep rows chronological, overriding the csv-group config</td></tr>
           </tbody>
         </table>
       </article>
@@ -840,7 +853,7 @@ tck --version</pre>
       </article>
       <article class="cmd-block" id="tck-config-set">
         <h3><a class="self" href="#tck-config-set">tck config set</a></h3>
-        <p class="desc">Set a config value (keys: db-path, week-start, rounding, rounding-minutes, git-hook-stops-timer)</p>
+        <p class="desc">Set a config value (keys: db-path, week-start, rounding, rounding-minutes, git-hook-stops-timer, csv-group)</p>
         <pre class="usage">tck config set &lt;key&gt; &lt;value&gt;</pre>
       </article>
       <article class="cmd-block" id="tck-config-get">
@@ -938,7 +951,7 @@ tck --version</pre>
       </article>
       <article class="faq-item" id="faq-6">
         <h3>How do I export my hours to PDF or CSV?</h3>
-        <p><code>tck report pdf --this-month -o report.pdf</code> for a PDF with charts, <code>tck export csv --last-month -o hours.csv</code> for a flat spreadsheet-ready file. Both take the same date shortcuts and filters, so whatever you can see on screen you can export.</p>
+        <p><code>tck report pdf --this-month -o report.pdf</code> for a PDF with charts, <code>tck export csv --last-month -o hours.csv</code> for a spreadsheet-ready file (add <code>--group</code> to group rows by project and then by each entry's <code>--ref</code> reference). Both take the same date shortcuts and filters, so whatever you can see on screen you can export.</p>
         <p>There's also <code>tck report chart</code>, which draws the same data as bar charts right in the terminal when you just want a look.</p>
       </article>
       <article class="faq-item" id="faq-7">
@@ -960,18 +973,22 @@ tck --version</pre>
         <p>It combines with every other filter and works on <code>tck list</code>, reports, exports and invoices.</p>
       </article>
       <article class="faq-item" id="faq-11">
+        <h3>Can I link an entry to a ticket, issue, or folio?</h3>
+        <p>Yes — pass <code>--ref QATP-787</code> to <code>tck start</code>, <code>tck add</code> or <code>tck edit</code>. The reference is a single free-form field, so it works for any tracker. It shows up in <code>tck show</code>, matches with <code>--search</code>, and gets its own column in <code>tck export csv</code> so whoever reviews your hours can trace each one back to its ticket.</p>
+      </article>
+      <article class="faq-item" id="faq-12">
         <h3>Can an AI assistant like Claude manage my time tracking?</h3>
         <p>That's what <code>tck mcp</code> is for: it starts a <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server exposing the same operations as MCP tools, so Claude Desktop or Claude Code can start timers, log entries and pull reports on your behalf. The data still lives only on your machine.</p>
       </article>
-      <article class="faq-item" id="faq-12">
+      <article class="faq-item" id="faq-13">
         <h3>Does trackly run on Windows?</h3>
         <p>It runs anywhere Node.js 20+ runs — macOS, Linux and Windows. Installation is the same <code>npm install -g @tonyakitori/trackly</code> everywhere, and there's nothing to compile: even the charts in the PDFs are hand-built SVG rather than a native rendering library.</p>
       </article>
-      <article class="faq-item" id="faq-13">
+      <article class="faq-item" id="faq-14">
         <h3>How do I back up or move my data?</h3>
         <p><code>tck backup -o ./backups</code> writes two things at once: a byte-for-byte copy of the database and a plain-text SQL dump. The dump is diffable and survives a corrupted SQLite file, which a binary copy alone would not. <code>tck restore</code> reads either one back.</p>
       </article>
-      <article class="faq-item" id="faq-14">
+      <article class="faq-item" id="faq-15">
         <h3>Is trackly free and open source?</h3>
         <p>Yes, MIT licensed. The source is on <a href="https://github.com/AntonioHReyes/trackly">GitHub</a> and the package on <a href="https://www.npmjs.com/package/@tonyakitori/trackly">npm</a>.</p>
       </article>

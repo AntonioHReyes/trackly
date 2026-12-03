@@ -84,6 +84,27 @@ describe("TimeEntry", () => {
     expect(entry.withUpdates({ rate: null }).rate).toBeNull();
   });
 
+  it("trims the reference and stores a blank one as null", () => {
+    const entry = TimeEntry.start({
+      workspaceId: "ws-1",
+      description: "Coding",
+      reference: "  QATP-787 ",
+    });
+    expect(entry.reference).toBe("QATP-787");
+    expect(
+      TimeEntry.start({ workspaceId: "ws-1", description: "x", reference: "   " }).reference,
+    ).toBeNull();
+    expect(TimeEntry.start({ workspaceId: "ws-1", description: "x" }).reference).toBeNull();
+  });
+
+  it("withUpdates() keeps the reference unless told otherwise, and clears it on blank/null", () => {
+    const entry = TimeEntry.start({ workspaceId: "ws-1", description: "Coding", reference: "F-1" });
+    expect(entry.withUpdates({ description: "Renamed" }).reference).toBe("F-1");
+    expect(entry.withUpdates({ reference: "F-2" }).reference).toBe("F-2");
+    expect(entry.withUpdates({ reference: "" }).reference).toBeNull();
+    expect(entry.withUpdates({ reference: null }).reference).toBeNull();
+  });
+
   it("durationHours() measures a running entry against `now`", () => {
     const start = new Date("2026-01-01T09:00:00Z");
     const entry = TimeEntry.start({ workspaceId: "ws-1", description: "Coding", startTs: start });

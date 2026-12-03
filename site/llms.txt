@@ -17,8 +17,13 @@
 - `--search <text>` finds entries by description text (case- and
   accent-insensitive substring, every word must match) on `tck list`,
   reports, exports, and invoices.
+- `--ref <reference>` on `tck start`/`add`/`edit` links an entry to an
+  external ticket, issue, or folio id; it's searchable with `--search` and
+  exported in its own CSV column.
 - `tck report pdf`, `tck export csv`, and `tck report chart` (ANSI, in the
-  terminal) share the same date/filter flags.
+  terminal) share the same date/filter flags. `tck export csv --group` groups rows
+  by project, then reference, then start time (default: chronological;
+  `tck config set csv-group true` flips the default).
 - `tck invoice pdf` generates PDF invoices priced from billable time, with
   tax and an auto-incrementing number template.
 - `tck mcp` starts a Model Context Protocol server, exposing the same

@@ -43,7 +43,11 @@ export interface RangeSelection {
 
 /** Mirrors `resolveDateRangeSelection` (CLI) for the `range`/`from`/`to` MCP shape. */
 export function resolveRangeInput(
-  input: { range?: DateRangeShortcut | undefined; from?: string | undefined; to?: string | undefined },
+  input: {
+    range?: DateRangeShortcut | undefined;
+    from?: string | undefined;
+    to?: string | undefined;
+  },
   weekStart: WeekStart,
 ): RangeSelection {
   if (input.range) {
@@ -132,5 +136,6 @@ export function serializeEntry(
     tagIds: entry.tagIds,
     tagNames: names.tagNames ?? [],
     rate: entry.rate,
+    reference: entry.reference,
   };
 }
