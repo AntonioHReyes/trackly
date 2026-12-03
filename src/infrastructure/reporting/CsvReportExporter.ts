@@ -17,6 +17,10 @@ const HEADERS = [
   "commit",
 ];
 
+// Without a BOM, Excel and Numbers on macOS decode the file as Mac Roman and
+// mangle accents ("sesión" -> "sesi√≥n").
+const UTF8_BOM = "\uFEFF";
+
 /** Quotes a field per RFC 4180 only when it needs it (comma, quote, or newline). */
 function csvField(value: string): string {
   if (/[",\n]/.test(value)) {
@@ -59,6 +63,6 @@ export class CsvReportExporter implements ReportExporter {
     });
 
     const lines = [HEADERS.join(","), ...rows.map((row) => row.join(","))];
-    await writeFile(outPath, lines.join("\n") + "\n", "utf8");
+    await writeFile(outPath, UTF8_BOM + lines.join("\n") + "\n", "utf8");
   }
 }

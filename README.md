@@ -233,7 +233,8 @@ anything. `--section days | projects | both` picks which one to show
 `export csv` writes both `duration_hours` (decimal, e.g. `1.5000`, for
 spreadsheet math) and `duration_hhmm` (`01:30`, for reading at a glance) per
 row, plus a `commit` column populated by [git-hook linking](#git-hook-linking)
-when an entry has one.
+when an entry has one. The file is UTF-8 with a BOM, so Excel and Numbers
+show accented text correctly.
 
 ### Filtering by client
 

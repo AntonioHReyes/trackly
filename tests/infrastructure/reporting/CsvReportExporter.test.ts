@@ -30,7 +30,7 @@ describe("CsvReportExporter", () => {
     await entries.save(
       TimeEntry.addManual({
         workspaceId: workspace.id,
-        description: "Fix, bug",
+        description: "Fix, bug en sesión",
         startTs: new Date("2026-01-01T09:00:00Z"),
         endTs: new Date("2026-01-01T10:00:00Z"),
         projectId: project.id,
@@ -44,11 +44,12 @@ describe("CsvReportExporter", () => {
     await new CsvReportExporter().export(data, outPath);
 
     const content = await readFile(outPath, "utf8");
-    const lines = content.trim().split("\n");
+    expect(content.startsWith("\uFEFF")).toBe(true);
+    const lines = content.slice(1).trim().split("\n");
     expect(lines[0]).toBe(
       "id,description,project,tags,start,end,duration_hours,duration_hhmm,billable,amount,currency,commit",
     );
-    expect(lines[1]).toContain('"Fix, bug"');
+    expect(lines[1]).toContain('"Fix, bug en sesión"');
     expect(lines[1]).toContain("Website");
     expect(lines[1]).toContain("20.00");
     expect(lines[1]).toContain("01:00");
